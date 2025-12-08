@@ -8,6 +8,7 @@
 @class GodotStoreKit2Proxy;
 @class TransactionData;
 @class InitializationData;
+@class PurchaseIntentInfo;
 
 class GodotStoreKit2 : public RefCounted {
 	GDCLASS(GodotStoreKit2, RefCounted)
@@ -17,6 +18,7 @@ class GodotStoreKit2 : public RefCounted {
 	static void _bind_methods();
 
 	void _on_transaction_state_changed(TransactionData *data);
+	void _on_purchase_intent_received(PurchaseIntentInfo* info);
 
 public:
 	// Keep in sync with Swiftenum.
@@ -37,6 +39,8 @@ public:
 	Signal request_product_price(String p_product_id);
 	Signal purchase_product(String p_product_id, int p_quantity = 1);
 	Signal sync();
+	Signal start_listening_purchase_intents();
+	void stop_listening_purchase_intents();
 	GodotStoreKit2();
 };
 

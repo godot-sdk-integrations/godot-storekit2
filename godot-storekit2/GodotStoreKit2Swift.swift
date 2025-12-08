@@ -7,6 +7,7 @@ public final class GodotStoreKit2Proxy: NSObject,
 {
 	private var updates: Task<Void, Never>? = nil
 	private var unfinished: Task<Void, Never>? = nil
+	private var purchaseIntentTask: Task<Void, Never>? = nil
 	private var transactionCallback: (TransactionData) -> ()
 
 	public init(transactionCallback: @Sendable @escaping (TransactionData) -> ()) {
@@ -176,6 +177,32 @@ public final class GodotStoreKit2Proxy: NSObject,
 	public func restorePurchases() async throws -> Void {
 		try await AppStore.sync()
 	}
+
+    public func startListeningForPurchaseIntents(
+        _ callback: @MainActor @escaping (PurchaseIntentInfo) -> Void
+    ) {
+        // Cancel previous listener if any
+        purchaseIntentTask?.cancel()
+        // Careful: PurchaseIntent only available for iOS 16.4+
+        if #available(iOS 16.4, *) {
+            purchaseIntentTask = Task(priority: .background) {
+                for await intent in PurchaseIntent.intents {
+                    let info = PurchaseIntentInfo()
+                    info.productId = intent.id
+                    await callback(info)
+                }
+            }
+        } else {
+            print("PurchaseIntent not available before iOS 16.4")
+        }
+    }
+
+
+	public func stopListeningForPurchaseIntents() {
+		purchaseIntentTask?.cancel()
+		purchaseIntentTask = nil
+	}
+
 }
 
 // Keep in sync wit C++ enum.
@@ -220,4 +247,9 @@ public class ProductInfo: NSObject {
 	public var productDescription = ""
 	public var isPurchased = false
 	public var priceInfo = PriceInfo()
+}
+
+@objcMembers
+public class PurchaseIntentInfo: NSObject {
+    public var productId = ""
 }
