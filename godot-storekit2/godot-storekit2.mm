@@ -18,11 +18,14 @@ void GodotStoreKit2::_bind_methods() {
 	ClassDB::bind_method(D_METHOD("request_product_info", "product_id"), &GodotStoreKit2::request_product_info);
 	ClassDB::bind_method(D_METHOD("purchase_product", "product_id", "quantity"), &GodotStoreKit2::purchase_product, DEFVAL(1));
 	ClassDB::bind_method(D_METHOD("sync"), &GodotStoreKit2::sync);
+	ClassDB::bind_method(D_METHOD("start_listening_purchase_intents"), &GodotStoreKit2::start_listening_purchase_intents);
+	ClassDB::bind_method(D_METHOD("stop_listening_purchase_intents"), &GodotStoreKit2::stop_listening_purchase_intents);
 
 	ADD_SIGNAL(MethodInfo("transaction_state_changed", PropertyInfo(Variant::DICTIONARY, "transaction")));
 	ADD_SIGNAL(MethodInfo("product_price_received", PropertyInfo(Variant::DICTIONARY, "price")));
 	ADD_SIGNAL(MethodInfo("product_info_received", PropertyInfo(Variant::DICTIONARY, "info")));
 	ADD_SIGNAL(MethodInfo("synchronized", PropertyInfo(Variant::STRING, "error")));
+	ADD_SIGNAL(MethodInfo("purchase_intent_received", PropertyInfo(Variant::DICTIONARY, "intent")));
 
 	BIND_ENUM_CONSTANT(FAILED);
 	BIND_ENUM_CONSTANT(REFUNDED);
@@ -88,6 +91,24 @@ Signal GodotStoreKit2::sync() {
 	}];
 
 	return Signal(this, "synchronized");
+}
+
+Signal GodotStoreKit2::start_listening_purchase_intents() {
+	[proxy startListeningForPurchaseIntents:^(PurchaseIntentInfo *info) {
+		_on_purchase_intent_received(info);
+	}];
+
+	return Signal(this, "purchase_intent_received");
+}
+
+void GodotStoreKit2::stop_listening_purchase_intents() {
+	[proxy stopListeningForPurchaseIntents];
+}
+
+void GodotStoreKit2::_on_purchase_intent_received(PurchaseIntentInfo *info) {
+	Dictionary result;
+	result["product_id"] = toGodotString(info.productId);
+	call_deferred("emit_signal", "purchase_intent_received", result);
 }
 
 GodotStoreKit2::GodotStoreKit2() {

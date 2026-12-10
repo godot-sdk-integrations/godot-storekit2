@@ -4,9 +4,7 @@ class_name GDScriptStoreKit2
 # Unavoidable here, ignore in all cases.
 @warning_ignore_start("unsafe_method_access", "unsafe_property_access", "inferred_declaration")
 
-
 var _store_kit: RefCounted
-
 
 enum TransactionState {
 	FAILED,
@@ -23,6 +21,7 @@ enum TransactionState {
 signal transaction_state_changed(transaction: TransactionData)
 signal product_info_received(product_info: ProductInfo)
 signal synchronized
+signal purchase_intent_received(intent: Dictionary)
 
 
 func _init() -> void:
@@ -56,7 +55,7 @@ func _init() -> void:
 	)
 
 	_store_kit.synchronized.connect(func() -> void: synchronized.emit())
-
+	_store_kit.purchase_intent_received.connect(func(intent: Dictionary) -> void: purchase_intent_received.emit(intent))
 
 func request_product_info(product_id: String) -> Signal:
 	if not _store_kit:
@@ -75,6 +74,13 @@ func sync() -> Signal:
 		return synchronized
 	return _store_kit.transaction_state_changed
 
+func start_listening_purchase_intents() -> Signal:
+	if not _store_kit: return purchase_intent_received
+	return _store_kit.start_listening_purchase_intents()
+
+func stop_listening_purchase_intents() -> void:
+	if not _store_kit:return
+	_store_kit.stop_listening_purchase_intents()
 
 class ProductInfo:
 	var error: String
